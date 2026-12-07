@@ -7,14 +7,20 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root{
-    --bg:#17212b; --panel:#1f2c38; --card:#232f3d; --line:#2b3a4a;
-    --text:#ffffff; --muted:#7d8e9d; --accent:#5288c1; --good:#4caf50; --bad:#e53935;
-    --goodbg:#1d3b23; --badbg:#3b1d1d; --gold:#ffd54f;
+    --bg:#0e141c; --panel:rgba(255,255,255,.055); --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.09);
+    --text:#f2f6fb; --muted:#8a9bb0; --good:#34d399; --bad:#f87171;
+    --goodbg:rgba(52,211,153,.16); --badbg:rgba(248,113,113,.16); --gold:#fbbf24;
+    --acc1:#4f8cff; --acc2:#8b5cf6; --accshadow:rgba(79,140,255,.35);
+    --glow1:rgba(79,140,255,.16); --glow2:rgba(139,92,246,.13);
+    --shadow:0 10px 30px rgba(0,0,0,.35);
   }
   html[data-theme="light"]{
-    --bg:#eef3f8; --panel:#ffffff; --card:#ffffff; --line:#d9e2ec;
-    --text:#17212b; --muted:#697c8c; --accent:#2b7cd3; --good:#2e9e4f; --bad:#d32f2f;
-    --goodbg:#e3f6e8; --badbg:#fdeaea; --gold:#b8860b;
+    --bg:#eef2f9; --panel:rgba(255,255,255,.85); --card:#ffffff; --line:rgba(23,33,43,.08);
+    --text:#17212b; --muted:#6b7a8c; --good:#10b981; --bad:#ef4444;
+    --goodbg:#dcfce7; --badbg:#fee2e2; --gold:#b45309;
+    --acc1:#3b82f6; --acc2:#7c3aed; --accshadow:rgba(59,130,246,.28);
+    --glow1:rgba(59,130,246,.12); --glow2:rgba(124,58,237,.08);
+    --shadow:0 10px 30px rgba(23,43,77,.08);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -22,60 +28,73 @@
     font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
     display:flex; flex-direction:column; align-items:center;
     user-select:none; -webkit-user-select:none; touch-action:manipulation}
+  body::before{content:''; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(620px 420px at 12% -8%, var(--glow1), transparent 62%),
+               radial-gradient(520px 380px at 108% 22%, var(--glow2), transparent 62%)}
   .screen{width:100%; max-width:480px; height:100%; display:none; flex-direction:column; padding:16px; position:relative}
-  .screen.active{display:flex; animation:screenIn .3s ease-out}
-  @keyframes screenIn{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+  .screen.active{display:flex; animation:screenIn .32s ease-out}
+  @keyframes screenIn{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
   .theme-btn{position:absolute; top:2px; right:0; width:44px; height:44px; border-radius:50%;
     background:var(--panel); border:1px solid var(--line); font-size:20px; cursor:pointer; line-height:1;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
     transition:transform .25s,background-color .25s,color .25s,border-color .25s; z-index:5}
   .theme-btn:active{transform:rotate(160deg) scale(.9)}
-  h1{font-size:30px; margin:14px 0 4px; text-align:center}
+  .title{font-size:34px; font-weight:800; text-align:center; margin:14px 0 4px;
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
   .sub{color:var(--muted); text-align:center; margin:0 0 18px; font-size:14px}
-  .label{color:var(--muted); font-size:13px; margin:14px 0 8px; text-transform:uppercase; letter-spacing:.06em}
+  .label{color:var(--muted); font-size:12px; margin:16px 0 8px; text-transform:uppercase; letter-spacing:.08em}
   .levels{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
-  .seg{padding:12px 0; text-align:center; border-radius:12px; background:var(--panel);
-    border:1px solid var(--line); font-size:16px; font-weight:600; cursor:pointer;
-    transition:background-color .25s,color .25s,border-color .25s,transform .15s}
-  .seg.on{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700}
+  .seg{padding:13px 0; text-align:center; border-radius:14px; background:var(--panel);
+    border:1px solid var(--line); font-size:16px; font-weight:600; cursor:pointer; color:var(--text);
+    transition:background-color .25s,color .25s,border-color .25s,transform .15s,box-shadow .25s}
+  .seg.on{background:linear-gradient(135deg,var(--acc1),var(--acc2)); border-color:transparent;
+    color:#fff; font-weight:700; box-shadow:0 4px 14px var(--accshadow)}
   .seg:active{transform:scale(.92)}
   .lvname{color:var(--muted); font-size:13px; text-align:center; margin-top:10px; min-height:16px}
-  .sub,.label,.lvname,.hint,.stat .k,.details,.res>div:first-child{transition:color .25s}
-  .row{display:flex; gap:8px; flex-wrap:wrap}
+  .sub,.label,.lvname,.hint,.stat .k,.rstat .k,.charttitle{transition:color .25s}
   .ops{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
-  .op{padding:14px 0; text-align:center; border-radius:12px; background:var(--panel); border:1px solid var(--line);
-    font-size:20px; cursor:pointer; transition:background-color .25s,color .25s,border-color .25s,transform .15s}
-  .op.on{background:var(--accent); border-color:var(--accent)}
+  .op{padding:15px 0; text-align:center; border-radius:14px; background:var(--panel); border:1px solid var(--line);
+    font-size:20px; cursor:pointer; color:var(--text);
+    transition:background-color .25s,color .25s,border-color .25s,transform .15s,box-shadow .25s}
+  .op.on{background:linear-gradient(135deg,var(--acc1),var(--acc2)); border-color:transparent;
+    box-shadow:0 4px 14px var(--accshadow)}
   .op:active{transform:scale(.92)}
-  .btn{margin-top:22px; padding:16px; border-radius:14px; background:var(--accent); color:#fff;
+  .btn{margin-top:20px; padding:16px; border-radius:16px; color:#fff;
     font-size:18px; font-weight:700; text-align:center; cursor:pointer; border:none;
-    transition:transform .12s,background-color .25s,color .25s}
+    transition:transform .12s,background-color .25s,color .25s,box-shadow .25s}
   .btn:active{transform:scale(.97)}
-  .btn.ghost{background:var(--panel); border:1px solid var(--line); font-weight:500}
+  .btn.primary{background:linear-gradient(135deg,var(--acc1),var(--acc2)); box-shadow:0 10px 24px var(--accshadow)}
+  .btn.ghost{background:var(--panel); border:1px solid var(--line); font-weight:500; color:var(--text)}
   /* ---------- игра ---------- */
-  .topbar{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  .topbar{display:flex; align-items:center; gap:10px; margin-bottom:8px; padding:10px 12px;
+    background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px)}
   .stat{flex:1; text-align:center}
-  .stat .v{display:inline-block; font-size:20px; font-weight:700; transition:transform .15s}
+  .stat .v{display:inline-block; font-size:20px; font-weight:800; transition:transform .15s}
   .stat .v.pulse{animation:pulse .25s ease-out}
   @keyframes pulse{50%{transform:scale(1.3)}}
-  .stat .k{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
-  .skip{padding:8px 12px; border-radius:10px; background:var(--panel); border:1px solid var(--line);
+  .stat .k{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+  .skip{padding:10px 12px; border-radius:12px; background:var(--panel); border:1px solid var(--line);
     color:var(--muted); font-size:13px; cursor:pointer;
     transition:background-color .25s,color .25s,border-color .25s,transform .15s}
   .skip:active{transform:scale(.94)}
   .timebar{height:6px; border-radius:3px; background:var(--panel); overflow:hidden; margin-bottom:18px;
     transition:background-color .25s}
-  .timebar i{display:block; height:100%; width:100%; background:var(--accent); transition:width .1s linear,background-color .25s}
+  .timebar i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--acc1),var(--acc2));
+    transition:width .1s linear,opacity .25s}
   .timebar i.low{background:var(--bad); animation:barpulse 1s infinite}
   @keyframes barpulse{50%{opacity:.5}}
   .qcard{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    background:var(--card); border-radius:20px; border:1px solid var(--line);
+    background:var(--card); border-radius:24px; border:1px solid var(--line); box-shadow:var(--shadow);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
     transition:background-color .25s,color .25s,border-color .25s;
     position:relative; overflow:hidden}
   .qcard.good{background:var(--goodbg)}
   .qcard.bad{background:var(--badbg); animation:shake .32s}
   @keyframes shake{0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)}
     40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}}
-  .q{font-size:52px; font-weight:800; letter-spacing:.02em}
+  .q{font-size:50px; font-weight:800; letter-spacing:.02em}
   .q.pop{animation:pop .2s ease-out}
   @keyframes pop{from{opacity:0; transform:scale(.8)} to{opacity:1; transform:none}}
   .answer{margin-top:10px; font-size:40px; font-weight:700; font-family:"SF Mono",Consolas,monospace; min-height:48px}
@@ -85,20 +104,43 @@
     animation:floatUp .7s ease-out forwards; pointer-events:none}
   @keyframes floatUp{from{opacity:1; transform:translate(-50%,0)} to{opacity:0; transform:translate(-50%,-44px)}}
   .hint{color:var(--muted); font-size:13px; margin-top:12px}
-  .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
-  .key{padding:0; height:58px; border-radius:14px; background:var(--panel); border:1px solid var(--line);
+  .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:16px}
+  .key{padding:0; height:58px; border-radius:16px; background:var(--panel); border:1px solid var(--line);
     color:var(--text); font-size:24px; font-weight:600; cursor:pointer;
-    transition:transform .12s,background-color .25s,color .25s,border-color .25s}
-  .key:active{transform:scale(.92); background:var(--accent)}
-  .key.ok{background:var(--good); border-color:var(--good)}
+    transition:transform .12s,background-color .25s,color .25s,border-color .25s,box-shadow .25s}
+  .key:active{transform:scale(.92); background:var(--acc1); border-color:transparent}
+  .key.ok{background:linear-gradient(135deg,var(--acc1),var(--acc2)); border-color:transparent;
+    box-shadow:0 4px 14px var(--accshadow)}
   .key.del{color:var(--muted); font-size:20px}
   /* ---------- результат ---------- */
-  .res{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center}
-  .score{font-size:64px; font-weight:800; animation:scoreIn .45s cubic-bezier(.2,1.4,.4,1)}
+  .res{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:auto}
+  .rlabel{font-size:14px; color:var(--muted)}
+  .score{font-size:64px; font-weight:800; animation:scoreIn .45s cubic-bezier(.2,1.4,.4,1);
+    background:linear-gradient(135deg,var(--acc1),var(--acc2));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
   @keyframes scoreIn{from{transform:scale(.4); opacity:0}}
   .newbest{color:var(--gold); font-weight:700; margin-top:4px}
-  .details{color:var(--muted); margin-top:14px; font-size:15px; line-height:1.7}
-  .details b{color:var(--text)}
+  .rstats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px; width:100%}
+  .rstat{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px 6px;
+    box-shadow:var(--shadow); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px)}
+  .rstat .v{font-size:18px; font-weight:800}
+  .rstat .k{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-top:2px}
+  .chartcard{margin-top:12px; width:100%; background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:12px 12px 8px; box-shadow:var(--shadow);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px)}
+  .charttitle{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;
+    margin:0 0 8px 2px; text-align:left}
+  .chart{display:block; width:100%}
+  .chart rect{transform-box:fill-box; transform-origin:bottom; animation:barUp .55s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes barUp{from{transform:scaleY(0)}}
+  .chart .bar{fill:var(--acc1); opacity:.4}
+  .chart .bar.hi{fill:var(--acc2); opacity:1}
+  .chart .val{fill:var(--text); font-size:12px; font-weight:700}
+  .chart polyline{fill:none; stroke:var(--acc1); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round}
+  .chart polyline.anim{stroke-dasharray:1; animation:draw .9s ease-out forwards}
+  @keyframes draw{from{stroke-dashoffset:1} to{stroke-dashoffset:0}}
+  .chart .dot{fill:var(--acc2)}
+  .chart .gridline{stroke:var(--line); stroke-width:1}
   .conf{position:fixed; top:-28px; font-size:22px; z-index:60; pointer-events:none; animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(540deg); opacity:.7}}
 </style>
@@ -108,7 +150,7 @@
 <!-- СТАРТ -->
 <div class="screen active" id="s-start">
   <div class="theme-btn" id="theme-btn" title="Сменить тему">🌙</div>
-  <h1>Загадочки</h1>
+  <h1 class="title">Загадочки</h1>
   <p class="sub" id="greet">Тренировка устного счёта</p>
 
   <div class="label">Сложность · уровни 1–10</div>
@@ -134,8 +176,14 @@
     <div class="op on" data-op="div">÷</div>
   </div>
 
-  <div class="btn" id="start-btn">Начать раунд · 60 сек</div>
+  <div class="btn primary" id="start-btn">Начать раунд · 60 сек</div>
   <div class="btn ghost" id="best-line">Рекорд: 0</div>
+
+  <div class="chartcard" id="spark-card" style="display:none">
+    <div class="charttitle">Динамика последних раундов</div>
+    <svg class="chart" id="spark" viewBox="0 0 280 90" preserveAspectRatio="none" height="90"></svg>
+  </div>
+
   <p class="sub" style="margin-top:14px">Считайте в уме и вводите ответ цифрами.<br>За серию верных ответов — больше очков.</p>
 </div>
 
@@ -158,12 +206,17 @@
 <!-- РЕЗУЛЬТАТ -->
 <div class="screen" id="s-result">
   <div class="res">
-    <div style="font-size:15px;color:var(--muted)">Раунд окончен</div>
+    <div class="rlabel">Раунд окончен</div>
     <div class="score" id="r-score">0</div>
     <div class="newbest" id="r-newbest" style="display:none">🎉 Новый рекорд!</div>
-    <div class="details" id="r-details"></div>
-    <div class="btn" id="again-btn">Играть снова</div>
+    <div class="rstats" id="r-stats"></div>
+    <div class="chartcard" id="res-chart-card">
+      <div class="charttitle">Последние раунды</div>
+      <svg class="chart" id="res-chart" viewBox="0 0 280 110" preserveAspectRatio="none" height="110"></svg>
+    </div>
+    <div class="btn primary" id="again-btn">Играть снова</div>
     <div class="btn ghost" id="share-btn">Поделиться результатом</div>
+    <div class="btn ghost" id="home-btn">В меню</div>
   </div>
 </div>
 
@@ -174,23 +227,12 @@
   var BEST_KEY = 'zagadochki_best_v1';
   var SET_KEY = 'zagadochki_settings_v1';
   var THEME_KEY = 'zagadochki_theme_v1';
+  var HIST_KEY = 'zagadochki_history_v2';
   var ROUND_SEC = 60, BONUS_SEC = 1.5, BASE_PTS = 10, MAX_COMBO = 5;
 
   if (T) { try { T.ready(); T.expand(); } catch(e){} }
 
   /* ---------- тема ---------- */
-  var rootStyle = document.documentElement.style;
-  var TG_VARS = ['--bg','--panel','--card','--line','--text','--muted','--accent'];
-  function applyTgTheme(){
-    if(!T || !T.themeParams) return;
-    var p = T.themeParams;
-    function s(v,n){ if(v) rootStyle.setProperty(n, v); }
-    s(p.bg_color,'--bg'); s(p.secondary_bg_color,'--panel'); s(p.text_color,'--text');
-    s(p.hint_color,'--muted'); s(p.button_color,'--accent');
-    if (T.colorScheme === 'light') {
-      s('#e3f6e8','--goodbg'); s('#fdeaea','--badbg'); s('#b8860b','--gold');
-    }
-  }
   function currentScheme(){
     var m = localStorage.getItem(THEME_KEY);
     if (m === 'light' || m === 'dark') return m;
@@ -200,19 +242,16 @@
   function updateThemeBtn(){
     document.getElementById('theme-btn').textContent = currentScheme() === 'dark' ? '☀️' : '🌙';
   }
-  function setTheme(t){
-    TG_VARS.forEach(function(v){ rootStyle.removeProperty(v); });
+  function setTheme(t, persist){
     document.documentElement.setAttribute('data-theme', t);
-    localStorage.setItem(THEME_KEY, t);
+    if (persist) localStorage.setItem(THEME_KEY, t);
     updateThemeBtn();
   }
   document.getElementById('theme-btn').addEventListener('click', function(){
-    setTheme(currentScheme() === 'dark' ? 'light' : 'dark');
+    setTheme(currentScheme() === 'dark' ? 'light' : 'dark', true);
     haptic('light');
   });
-  if (localStorage.getItem(THEME_KEY)) setTheme(localStorage.getItem(THEME_KEY));
-  else applyTgTheme();
-  updateThemeBtn();
+  setTheme(currentScheme(), false);
 
   var u = T && T.initDataUnsafe && T.initDataUnsafe.user;
   if (u && u.first_name) document.getElementById('greet').textContent = 'Привет, ' + u.first_name + '! Тренировка устного счёта';
@@ -277,6 +316,28 @@
       });
     } else apply(localStorage.getItem(SET_KEY)||'{}');
   }
+  var history = [];
+  function loadHistory(cb){
+    function apply(v){
+      try{
+        var arr = JSON.parse(v);
+        if (Array.isArray(arr)) history = arr.filter(function(r){ return r && typeof r.s === 'number'; }).slice(-30);
+      }catch(e){}
+      cb && cb();
+    }
+    if (CLOUD && CLOUD.getItem) {
+      CLOUD.getItem(HIST_KEY, function(e, v){
+        apply(!e && v ? v : (localStorage.getItem(HIST_KEY)||'[]'));
+      });
+    } else apply(localStorage.getItem(HIST_KEY)||'[]');
+  }
+  function pushHistory(rec){
+    history.push(rec);
+    if (history.length > 30) history = history.slice(-30);
+    var s = JSON.stringify(history);
+    localStorage.setItem(HIST_KEY, s);
+    if (CLOUD && CLOUD.setItem) CLOUD.setItem(HIST_KEY, s);
+  }
 
   /* ---------- уровни сложности 1–10 ---------- */
   var LVL_NAMES = ['Разминка','Лёгкий','Бодрый','Средний','Крепкий','Сложный','Трудный','Очень трудный','Хардкор','Эксперт'];
@@ -326,6 +387,45 @@
   function show(id){
     document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
     document.getElementById(id).classList.add('active');
+  }
+
+  /* ---------- графики ---------- */
+  function renderBars(elId, data, showValue){
+    var el = document.getElementById(elId);
+    if (!data.length){ el.innerHTML = ''; return; }
+    var W = 280, H = +el.getAttribute('viewBox').split(' ')[3];
+    var max = Math.max.apply(null, data) || 1;
+    var n = data.length, step = W/n, bw = Math.min(26, step*.6), out = '';
+    var last = data[n-1];
+    out += '<line class="gridline" x1="0" y1="'+(H-1)+'" x2="'+W+'" y2="'+(H-1)+'"/>';
+    for (var i = 0; i < n; i++){
+      var v = data[i];
+      var h = Math.max(4, (v/max)*(H-22));
+      var x = step*i + (step-bw)/2, y = H - h;
+      out += '<rect class="bar'+(i===n-1?' hi':'')+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+
+             '" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="5" style="animation-delay:'+(i*55)+'ms"/>';
+    }
+    if (showValue) out += '<text class="val" x="'+(step*(n-1)+step/2)+'" y="'+(H-Math.max(4,(last/max)*(H-22)))-8+
+                          '" text-anchor="middle">'+last+'</text>';
+    el.innerHTML = out;
+  }
+  function renderSpark(){
+    var card = document.getElementById('spark-card');
+    var pts = history.slice(-10).map(function(r){ return r.s; });
+    if (pts.length < 2){ card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    var W = 280, H = 90, max = Math.max.apply(null, pts) || 1;
+    var line = pts.map(function(v,i){
+      return (i*(W/(pts.length-1))).toFixed(1) + ',' + (H-6-(v/max)*(H-18)).toFixed(1);
+    }).join(' ');
+    var lastPt = line.split(' ').pop().split(',');
+    document.getElementById('spark').innerHTML =
+      '<line class="gridline" x1="0" y1="'+(H-4)+'" x2="'+W+'" y2="'+(H-4)+'"/>' +
+      '<polyline class="anim" points="'+line+'" pathLength="1"/>' +
+      '<circle class="dot" cx="'+lastPt[0]+'" cy="'+lastPt[1]+'"/ r="3.5">';
+  }
+  function renderResultChart(){
+    renderBars('res-chart', history.slice(-10).map(function(r){ return r.s; }), true);
   }
 
   /* ---------- генератор задач ---------- */
@@ -402,22 +502,24 @@
   }
   function endRound(){
     clearInterval(timerId); timerId = null;
-    lastResult = { score: st.score, correct: st.correct, total: st.total, bestStreak: st.bestStreak };
+    lastResult = { score: st.score, correct: st.correct, total: st.total, bestStreak: st.bestStreak, lvl: settings.lvl };
+    pushHistory({ s: lastResult.score, l: settings.lvl, t: Date.now() });
     st = null;
     loadBest(function(prevBest){
       var isRecord = false;
       document.getElementById('r-score').textContent = lastResult.score;
       if (lastResult.score > prevBest){ best = lastResult.score; saveBest(); isRecord = true; }
       document.getElementById('r-newbest').style.display = isRecord ? 'block' : 'none';
-      document.getElementById('r-details').innerHTML =
-        'Верных ответов: <b>' + lastResult.correct + '</b> из <b>' + lastResult.total + '</b><br>' +
-        'Лучшая серия: <b>' + lastResult.bestStreak + '</b><br>' +
-        'Рекорд: <b>' + best + '</b>';
+      document.getElementById('r-stats').innerHTML =
+        '<div class="rstat"><div class="v">'+lastResult.correct+'/'+lastResult.total+'</div><div class="k">верных</div></div>' +
+        '<div class="rstat"><div class="v">'+lastResult.bestStreak+'</div><div class="k">серия</div></div>' +
+        '<div class="rstat"><div class="v">'+best+'</div><div class="k">рекорд</div></div>';
       if (isRecord) confetti();
       show('s-result');
+      renderResultChart();
     });
   }
-  var lastResult = {score:0, correct:0, total:0, bestStreak:0};
+  var lastResult = {score:0, correct:0, total:0, bestStreak:0, lvl:1};
 
   function bumpStat(id){
     var el = document.getElementById(id);
@@ -488,7 +590,7 @@
 
   /* ---------- поделиться ---------- */
   function shareUrl(){
-    var txt = 'Мой результат в «Загадочках»: ' + lastResult.score + ' очков (уровень ' + settings.lvl + ')! Тренирую устный счёт 🧮';
+    var txt = 'Мой результат в «Загадочках»: ' + lastResult.score + ' очков (уровень ' + lastResult.lvl + ')! Тренирую устный счёт 🧮';
     var link = 'https://t.me/share/url?url=' + encodeURIComponent(location.href) + '&text=' + encodeURIComponent(txt);
     return link;
   }
@@ -501,10 +603,14 @@
   /* ---------- кнопки ---------- */
   document.getElementById('start-btn').addEventListener('click', function(){ beep(440,.08); startRound(); });
   document.getElementById('again-btn').addEventListener('click', startRound);
-
-  loadSettings(function(){
-    pickLevels(); pickOps();
+  document.getElementById('home-btn').addEventListener('click', function(){
+    document.getElementById('best-line').textContent = 'Рекорд: ' + best;
+    renderSpark();
+    show('s-start');
   });
+
+  loadSettings(function(){ pickLevels(); pickOps(); });
+  loadHistory(renderSpark);
   loadBest(function(){ document.getElementById('best-line').textContent = 'Рекорд: ' + best; });
 })();
 </script>
