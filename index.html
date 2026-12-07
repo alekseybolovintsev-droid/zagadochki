@@ -53,6 +53,7 @@
   .seg:active{transform:scale(.92)}
   .lvname{color:var(--muted); font-size:13px; text-align:center; margin-top:10px; min-height:16px}
   .sub,.label,.lvname,.hint,.stat .k,.rstat .k,.charttitle{transition:color .25s}
+  .row{display:flex; gap:8px; flex-wrap:wrap}
   .ops{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
   .op{padding:15px 0; text-align:center; border-radius:14px; background:var(--panel); border:1px solid var(--line);
     font-size:20px; cursor:pointer; color:var(--text);
@@ -422,7 +423,7 @@
     document.getElementById('spark').innerHTML =
       '<line class="gridline" x1="0" y1="'+(H-4)+'" x2="'+W+'" y2="'+(H-4)+'"/>' +
       '<polyline class="anim" points="'+line+'" pathLength="1"/>' +
-      '<circle class="dot" cx="'+lastPt[0]+'" cy="'+lastPt[1]+'"/ r="3.5">';
+      '<circle class="dot" cx="'+lastPt[0]+'" cy="'+lastPt[1]+'" r="3.5"/>';
   }
   function renderResultChart(){
     renderBars('res-chart', history.slice(-10).map(function(r){ return r.s; }), true);
